@@ -67,6 +67,8 @@ class SynchronizationDependencyProvider extends AbstractBundleDependencyProvider
     }
 
     /**
+     * @api
+     *
      * @param \Spryker\Service\Kernel\Container $container
      *
      * @return array<\Spryker\Service\Synchronization\Dependency\Plugin\SynchronizationKeyGeneratorPluginInterface>
@@ -77,6 +79,8 @@ class SynchronizationDependencyProvider extends AbstractBundleDependencyProvider
     }
 
     /**
+     * @api
+     *
      * @param \Spryker\Service\Kernel\Container $container
      *
      * @return array<\Spryker\Service\Synchronization\Dependency\Plugin\SynchronizationKeyGeneratorPluginInterface>

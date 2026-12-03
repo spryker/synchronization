@@ -157,6 +157,8 @@ class SynchronizationDependencyProvider extends AbstractBundleDependencyProvider
     }
 
     /**
+     * @api
+     *
      * @return array<\Spryker\Zed\SynchronizationExtension\Dependency\Plugin\SynchronizationDataQueryContainerPluginInterface>
      */
     protected function getSynchronizationDataPlugins()
@@ -179,6 +181,8 @@ class SynchronizationDependencyProvider extends AbstractBundleDependencyProvider
     }
 
     /**
+     * @api
+     *
      * @return \Spryker\Zed\SynchronizationExtension\Dependency\Plugin\SynchronizationDataQueryExpanderStrategyPluginInterface
      */
     protected function getSynchronizationDataQueryExpanderStrategyPlugin()
