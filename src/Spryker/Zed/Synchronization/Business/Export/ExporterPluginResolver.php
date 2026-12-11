@@ -8,49 +8,38 @@
 namespace Spryker\Zed\Synchronization\Business\Export;
 
 use Spryker\Zed\SynchronizationExtension\Dependency\Plugin\SynchronizationDataBulkRepositoryPluginInterface;
+use Spryker\Zed\SynchronizationExtension\Dependency\Plugin\SynchronizationDataPluginInterface;
 use Spryker\Zed\SynchronizationExtension\Dependency\Plugin\SynchronizationDataQueryContainerPluginInterface;
 use Spryker\Zed\SynchronizationExtension\Dependency\Plugin\SynchronizationDataRepositoryPluginInterface;
 
 class ExporterPluginResolver implements ExporterPluginResolverInterface
 {
-    /**
-     * @var string
-     */
-    public const REPOSITORY_SYNCHRONIZATION_PLUGINS = 'repository';
+    public const string REPOSITORY_SYNCHRONIZATION_PLUGINS = 'repository';
+
+    public const string QUERY_CONTAINER_SYNCHRONIZATION_PLUGINS = 'query_container';
+
+    public const string TARGET_STORAGE = 'storage';
+
+    public const string TARGET_SEARCH = 'search';
 
     /**
-     * @var string
+     * @var list<string>
      */
-    public const QUERY_CONTAINER_SYNCHRONIZATION_PLUGINS = 'query_container';
+    public const array SUPPORTED_TARGETS = [
+        self::TARGET_STORAGE,
+        self::TARGET_SEARCH,
+    ];
 
-    /**
-     * @var array<\Spryker\Zed\SynchronizationExtension\Dependency\Plugin\SynchronizationDataPluginInterface>
-     */
-    protected $synchronizationDataPlugins;
-
-    /**
-     * @var \Spryker\Zed\Synchronization\Business\Export\QueryContainerExporter
-     */
-    protected $queryContainerExporter;
-
-    /**
-     * @var \Spryker\Zed\Synchronization\Business\Export\RepositoryExporter
-     */
-    protected $repositoryExporter;
+    protected const string QUEUE_NAME_PREFIX_PATTERN = 'sync.%s.';
 
     /**
      * @param array<\Spryker\Zed\SynchronizationExtension\Dependency\Plugin\SynchronizationDataPluginInterface> $synchronizationDataPlugins
-     * @param \Spryker\Zed\Synchronization\Business\Export\QueryContainerExporter $queryContainerExporter
-     * @param \Spryker\Zed\Synchronization\Business\Export\RepositoryExporter $repositoryExporter
      */
     public function __construct(
-        array $synchronizationDataPlugins,
-        QueryContainerExporter $queryContainerExporter,
-        RepositoryExporter $repositoryExporter
+        protected array $synchronizationDataPlugins,
+        protected QueryContainerExporter $queryContainerExporter,
+        protected RepositoryExporter $repositoryExporter
     ) {
-        $this->synchronizationDataPlugins = $synchronizationDataPlugins;
-        $this->queryContainerExporter = $queryContainerExporter;
-        $this->repositoryExporter = $repositoryExporter;
     }
 
     /**
@@ -73,9 +62,9 @@ class ExporterPluginResolver implements ExporterPluginResolverInterface
      *
      * @return void
      */
-    public function executeResolvedPluginsBySourcesWithIds(array $resources, array $ids): void
+    public function executeResolvedPluginsBySourcesWithIds(array $resources, array $ids, ?string $target = null): void
     {
-        $pluginsPerExporter = $this->getResolvedPluginsByResources($resources);
+        $pluginsPerExporter = $this->getResolvedPluginsByResources($resources, $target);
         $this->queryContainerExporter->exportSynchronizedData($pluginsPerExporter[static::QUERY_CONTAINER_SYNCHRONIZATION_PLUGINS], $ids);
         $this->repositoryExporter->exportSynchronizedData($pluginsPerExporter[static::REPOSITORY_SYNCHRONIZATION_PLUGINS], $ids);
     }
@@ -98,11 +87,11 @@ class ExporterPluginResolver implements ExporterPluginResolverInterface
     /**
      * @param array<string> $resources
      *
-     * @return array
+     * @return array<string, array<mixed>>
      */
-    protected function getResolvedPluginsByResources(array $resources): array
+    protected function getResolvedPluginsByResources(array $resources, ?string $target = null): array
     {
-        $mappedPluginsByResourceName = $this->mapPluginsByResourceAndQueueName($this->synchronizationDataPlugins);
+        $mappedPluginsByResourceName = $this->mapPluginsByResourceAndQueueName($this->filterPluginsByTarget($this->synchronizationDataPlugins, $target));
         $effectivePluginsByResource = $this->filterEffectivePlugins($resources, $mappedPluginsByResourceName);
         $pluginsPerExporter = [
             static::REPOSITORY_SYNCHRONIZATION_PLUGINS => [],
@@ -114,6 +103,25 @@ class ExporterPluginResolver implements ExporterPluginResolverInterface
         }
 
         return $pluginsPerExporter;
+    }
+
+    /**
+     * @param array<\Spryker\Zed\SynchronizationExtension\Dependency\Plugin\SynchronizationDataPluginInterface> $synchronizationDataPlugins
+     *
+     * @return array<\Spryker\Zed\SynchronizationExtension\Dependency\Plugin\SynchronizationDataPluginInterface>
+     */
+    protected function filterPluginsByTarget(array $synchronizationDataPlugins, ?string $target): array
+    {
+        if ($target === null) {
+            return $synchronizationDataPlugins;
+        }
+
+        $queueNamePrefix = sprintf(static::QUEUE_NAME_PREFIX_PATTERN, $target);
+
+        return array_filter(
+            $synchronizationDataPlugins,
+            fn (SynchronizationDataPluginInterface $plugin): bool => str_starts_with($plugin->getQueueName(), $queueNamePrefix),
+        );
     }
 
     /**
@@ -155,11 +163,11 @@ class ExporterPluginResolver implements ExporterPluginResolverInterface
 
     /**
      * @param array<\Spryker\Zed\SynchronizationExtension\Dependency\Plugin\SynchronizationDataPluginInterface|\Spryker\Zed\SynchronizationExtension\Dependency\Plugin\SynchronizationDataBulkRepositoryPluginInterface> $effectivePlugins
-     * @param array $pluginsPerExporter
+     * @param array<string, array<mixed>> $pluginsPerExporter
      *
-     * @return array
+     * @return array<string, array<mixed>>
      */
-    protected function extractEffectivePlugins($effectivePlugins, $pluginsPerExporter): array
+    protected function extractEffectivePlugins(array $effectivePlugins, array $pluginsPerExporter): array
     {
         foreach ($effectivePlugins as $effectivePlugin) {
             if ($effectivePlugin instanceof SynchronizationDataRepositoryPluginInterface || $effectivePlugin instanceof SynchronizationDataBulkRepositoryPluginInterface) {

@@ -92,9 +92,10 @@ class SynchronizationDataExportHelper extends Module
     public function exportSynchronizationData(
         SynchronizationDataQueryContainerPluginInterface $synchronizationDataPlugin,
         SynchronizationDataQueryExpanderStrategyPluginInterface $synchronizationDataQueryExpanderStrategyPlugin,
-        array $ids = []
+        array $ids = [],
+        ?string $target = null
     ): array {
-        return $this->executeExport($synchronizationDataPlugin, $synchronizationDataQueryExpanderStrategyPlugin, $ids, false);
+        return $this->executeExport($synchronizationDataPlugin, $synchronizationDataQueryExpanderStrategyPlugin, $ids, false, $target);
     }
 
     /**
@@ -137,7 +138,8 @@ class SynchronizationDataExportHelper extends Module
         SynchronizationDataQueryContainerPluginInterface $synchronizationDataPlugin,
         SynchronizationDataQueryExpanderStrategyPluginInterface $synchronizationDataQueryExpanderStrategyPlugin,
         array $ids,
-        bool $isKeysetPaginationEnabled
+        bool $isKeysetPaginationEnabled,
+        ?string $target = null
     ): array {
         $sentMessageKeys = new ArrayObject();
         $synchronizationDataPlugin = $this->createSynchronizationDataPluginWithQueuePoolNameFallback($synchronizationDataPlugin);
@@ -153,6 +155,7 @@ class SynchronizationDataExportHelper extends Module
         $this->createSynchronizationFacade($isKeysetPaginationEnabled)->executeResolvedPluginsBySourcesWithIds(
             [$synchronizationDataPlugin->getResourceName()],
             $ids,
+            $target,
         );
 
         return $sentMessageKeys->getArrayCopy();

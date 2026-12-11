@@ -133,9 +133,9 @@ class SynchronizationFacade extends AbstractFacade implements SynchronizationFac
      *
      * @return void
      */
-    public function executeResolvedPluginsBySourcesWithIds(array $resources, array $ids)
+    public function executeResolvedPluginsBySourcesWithIds(array $resources, array $ids, ?string $target = null)
     {
-        $this->getFactory()->createExporterPluginResolver()->executeResolvedPluginsBySourcesWithIds($resources, $ids);
+        $this->getFactory()->createExporterPluginResolver()->executeResolvedPluginsBySourcesWithIds($resources, $ids, $target);
     }
 
     /**

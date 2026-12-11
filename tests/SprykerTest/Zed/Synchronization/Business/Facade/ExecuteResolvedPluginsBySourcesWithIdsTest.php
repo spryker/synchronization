@@ -8,6 +8,7 @@
 namespace SprykerTest\Zed\Synchronization\Business\Facade;
 
 use Codeception\Test\Unit;
+use Spryker\Zed\Synchronization\Business\Export\ExporterPluginResolver;
 use Spryker\Zed\Synchronization\Communication\Plugin\Synchronization\SynchronizationDataQueryExpanderOffsetLimitStrategyPlugin;
 use Spryker\Zed\Synchronization\Communication\Plugin\Synchronization\SynchronizationDataQueryExpanderWhereBetweenStrategyPlugin;
 use Spryker\Zed\UrlStorage\Communication\Plugin\Synchronization\UrlSynchronizationDataPlugin;
@@ -192,5 +193,39 @@ class ExecuteResolvedPluginsBySourcesWithIdsTest extends Unit
 
         // Assert
         $this->tester->assertSynchronizationKeysExported($expectedKeys, $sentMessageKeys);
+    }
+
+    public function testExportsRowsWhenTargetMatchesPluginQueue(): void
+    {
+        // Arrange
+        $expectedKeys = $this->tester->haveOnlySynchronizationEntitiesWithPrimaryKeys(new UrlSynchronizationDataPlugin(), [1, 2]);
+
+        // Act
+        $sentMessageKeys = $this->tester->exportSynchronizationData(
+            new UrlSynchronizationDataPlugin(),
+            new SynchronizationDataQueryExpanderWhereBetweenStrategyPlugin(),
+            [],
+            ExporterPluginResolver::TARGET_STORAGE,
+        );
+
+        // Assert
+        $this->tester->assertSynchronizationKeysExported($expectedKeys, $sentMessageKeys);
+    }
+
+    public function testExportsNothingWhenTargetDoesNotMatchPluginQueue(): void
+    {
+        // Arrange
+        $this->tester->haveOnlySynchronizationEntitiesWithPrimaryKeys(new UrlSynchronizationDataPlugin(), [1, 2]);
+
+        // Act
+        $sentMessageKeys = $this->tester->exportSynchronizationData(
+            new UrlSynchronizationDataPlugin(),
+            new SynchronizationDataQueryExpanderWhereBetweenStrategyPlugin(),
+            [],
+            ExporterPluginResolver::TARGET_SEARCH,
+        );
+
+        // Assert
+        $this->assertSame([], $sentMessageKeys);
     }
 }

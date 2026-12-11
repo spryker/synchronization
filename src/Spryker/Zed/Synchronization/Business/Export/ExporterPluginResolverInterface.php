@@ -24,7 +24,7 @@ interface ExporterPluginResolverInterface
      *
      * @return void
      */
-    public function executeResolvedPluginsBySourcesWithIds(array $resources, array $ids): void;
+    public function executeResolvedPluginsBySourcesWithIds(array $resources, array $ids, ?string $target = null): void;
 
     /**
      * @return array<string>

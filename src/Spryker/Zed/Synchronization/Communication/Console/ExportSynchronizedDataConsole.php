@@ -8,8 +8,10 @@
 namespace Spryker\Zed\Synchronization\Communication\Console;
 
 use Spryker\Zed\Kernel\Communication\Console\Console;
+use Spryker\Zed\Synchronization\Business\Export\ExporterPluginResolver;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
@@ -18,25 +20,17 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 class ExportSynchronizedDataConsole extends Console
 {
-    /**
-     * @var string
-     */
-    public const COMMAND_NAME = 'sync:data';
+    public const string COMMAND_NAME = 'sync:data';
 
-    /**
-     * @var string
-     */
-    public const DESCRIPTION = 'Exports synchronized data into queues';
+    public const string DESCRIPTION = 'Exports synchronized data into queues';
 
-    /**
-     * @var string
-     */
-    public const RESOURCE = 'resource';
+    public const string RESOURCE = 'resource';
 
-    /**
-     * @var string
-     */
-    public const OPTION_IDS = 'ids';
+    public const string OPTION_IDS = 'ids';
+
+    public const string OPTION_TARGET = 'target';
+
+    public const string OPTION_TARGET_SHORTCUT = 't';
 
     protected function configure(): void
     {
@@ -44,6 +38,13 @@ class ExportSynchronizedDataConsole extends Console
         If not, full export will be executed.');
         $this->addArgument(static::OPTION_IDS, InputArgument::OPTIONAL, 'Defines ids for entities which should be exported, if there is more than one, use comma to separate them.
         If not, full export will be executed.');
+
+        $this->addOption(
+            static::OPTION_TARGET,
+            static::OPTION_TARGET_SHORTCUT,
+            InputOption::VALUE_REQUIRED,
+            sprintf('Limits the export to one target: %s. If not, all targets will be exported.', implode(' or ', ExporterPluginResolver::SUPPORTED_TARGETS)),
+        );
 
         $this->setName(static::COMMAND_NAME)
             ->setDescription(static::DESCRIPTION)
@@ -56,22 +57,29 @@ class ExportSynchronizedDataConsole extends Console
         $ids = [];
 
         if ($input->getArgument(static::RESOURCE)) {
-            /** @var string $resourceString */
-            $resourceString = $input->getArgument(static::RESOURCE);
-            $resources = explode(',', $resourceString);
+            $resources = explode(',', (string)$input->getArgument(static::RESOURCE));
         }
 
         if ($input->getArgument(static::OPTION_IDS)) {
-            /** @var string $resourceString */
-            $resourceString = $input->getArgument(static::OPTION_IDS);
-            $ids = explode(',', $resourceString);
-
-            $ids = array_map(function ($id) {
-                return (int)$id;
-            }, $ids);
+            $ids = array_map(
+                fn (string $id): int => (int)$id,
+                explode(',', (string)$input->getArgument(static::OPTION_IDS)),
+            );
         }
 
-        $this->getFacade()->executeResolvedPluginsBySourcesWithIds($resources, $ids);
+        $target = $input->getOption(static::OPTION_TARGET);
+
+        if ($target !== null && !in_array($target, ExporterPluginResolver::SUPPORTED_TARGETS, true)) {
+            $output->writeln(sprintf(
+                '<error>Unknown target "%s". Supported targets: %s.</error>',
+                $target,
+                implode(', ', ExporterPluginResolver::SUPPORTED_TARGETS),
+            ));
+
+            return static::CODE_ERROR;
+        }
+
+        $this->getFacade()->executeResolvedPluginsBySourcesWithIds($resources, $ids, $target);
 
         return static::CODE_SUCCESS;
     }

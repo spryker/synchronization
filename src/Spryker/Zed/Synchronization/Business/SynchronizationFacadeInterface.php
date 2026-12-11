@@ -117,16 +117,21 @@ interface SynchronizationFacadeInterface
 
     /**
      * Specification:
-     * - TODO: Add method specification.
+     * - Exports the synchronization data of the given resources into the synchronization queues.
+     * - Exports all resources when `$resources` is empty.
+     * - Exports only the given entity ids when `$ids` is not empty.
+     * - Exports only to the given target when `$target` is `storage` or `search`, matched by the `sync.<target>.` queue name prefix of the plugin.
+     * - Exports to every target when `$target` is `null`.
      *
      * @api
      *
      * @param array<string> $resources
      * @param array<int> $ids
+     * @param string|null $target
      *
      * @return void
      */
-    public function executeResolvedPluginsBySourcesWithIds(array $resources, array $ids);
+    public function executeResolvedPluginsBySourcesWithIds(array $resources, array $ids, ?string $target = null);
 
     /**
      * Specification:
